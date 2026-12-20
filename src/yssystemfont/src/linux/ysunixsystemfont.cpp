@@ -99,7 +99,15 @@ XFontSet YsSystemFontCache::InternalData::MakeFontSet(int height)
 {
 	if(NULL!=dsp)
 	{
+		// A plain upright font first.  With only "-*-*-*-*-*-*-%d-..." the X server
+		// gives its first match, which can be any style: on HP-UX it is Courier
+		// bold oblique for most sizes and locales.
 		const char *fontNameFmt=
+			"-*-helvetica-medium-r-normal--%d-*-*-*-*-*-iso8859-1,"
+			"-*-*-medium-r-normal-*-%d-*-*-*-*-*-iso8859-1,"
+			"-*-helvetica-medium-r-normal--%d-*-*-*-*-*-iso8859-15,"
+			"-*-*-medium-r-normal-*-%d-*-*-*-*-*-iso8859-15,"
+			"-*-*-medium-r-normal-*-%d-*-*-*-*-*-iso10646-1,"
 			"-*-*-*-*-*-*-%d-*-*-*-*-*-iso8859-1,"
 			"-*-*-*-*-*-*-%d-*-*-*-*-*-iso8859-2,"
 			"-*-*-*-*-*-*-%d-*-*-*-*-*-iso8859-4,"
@@ -112,6 +120,11 @@ XFontSet YsSystemFontCache::InternalData::MakeFontSet(int height)
 			"-*-*-*-*-*-*-%d-*-*-*-*-*-iso10646-1";
 		char fontNameBuf[1024];
 		snprintf(fontNameBuf,1023,fontNameFmt,
+				 height,
+				 height,
+				 height,
+				 height,
+				 height,
 				 height,
 				 height,
 				 height,
