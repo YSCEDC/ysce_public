@@ -240,7 +240,11 @@ unsigned char *YsSystemFontCache::InternalData::RGBABitmap(
 
 
 			unsigned char *retBuf=NULL;
-			XImage *image=XGetImage(dsp,pixmap,0,0,wid,hei,~0,XYPixmap);
+			// XGetPixel reads the pixel in any bit order, byte order and depth.
+			// Reading the bits by hand (lowest bit = leftmost pixel) mirrored each
+			// 8 pixels on X servers with MSBFirst bitmaps (HP-UX, big-endian).
+			const unsigned long blackPixel=BlackPixel(dsp,0);
+			XImage *image=XGetImage(dsp,pixmap,0,0,wid,hei,~0,ZPixmap);
 			if(NULL!=image)
 			{
 				switch(dstBitPerPixel)
@@ -271,8 +275,6 @@ unsigned char *YsSystemFontCache::InternalData::RGBABitmap(
 				for(y=0; y<image->height; y++)
 				{
 					const int yInImage=(YSTRUE!=reverse ? y : image->height-1-y);
-					unsigned char srcMask=1;
-					unsigned char *srcLineTop=(unsigned char *)image->data+yInImage*image->bytes_per_line;
 
 					unsigned char dstMask=0x80;
 					unsigned char *dstPtr=dstLineTop;
@@ -281,7 +283,7 @@ unsigned char *YsSystemFontCache::InternalData::RGBABitmap(
 					{
 						const unsigned char *col;
 						unsigned char alpha;
-						if(0!=((*srcLineTop)&srcMask))
+						if(blackPixel!=XGetPixel(image,x,yInImage))
 						{
 							col=fgCol;
 							alpha=255;
@@ -321,15 +323,6 @@ unsigned char *YsSystemFontCache::InternalData::RGBABitmap(
 							dstLineTop[x*4+3]=alpha;
 							break;
 						}
-						if(0x80==srcMask)
-						{
-							srcMask=1;
-							srcLineTop++;
-						}
-						else
-						{
-							srcMask<<=1;
-						}
 					}
 					for(x=x; x<wid; x++)
 					{
@@ -349,6 +342,7 @@ unsigned char *YsSystemFontCache::InternalData::RGBABitmap(
 					}
 					dstLineTop+=dstBytePerLine;
 				}
+				XDestroyImage(image);
 			}
 
 			XFreeGC(dsp,gc);
