@@ -157,14 +157,17 @@ void FsOpenWindow(const FsOpenWindowOption &opt)
 			printf("Acquired GLX extension.\n");
 
 			int tryAlternativeSingleBuffer=0;
+			ysXVis=NULL;
 			if(useDoubleBuffer!=0)
 			{
 				if (useMSAA)
 				{
 					ysXVis = glXChooseVisual(ysXDsp, DefaultScreen(ysXDsp), ysGlxCfgDoubleMsaa);
 				}
-				else
+				if (NULL == ysXVis)
 				{
+					// No multisample visual (GLX without GLX_ARB_multisample, for example
+					// HP-UX): a plain double-buffered one, else the window is not opened.
 					ysXVis = glXChooseVisual(ysXDsp, DefaultScreen(ysXDsp), ysGlxCfgDouble);
 				}
 			}
@@ -176,10 +179,10 @@ void FsOpenWindow(const FsOpenWindowOption &opt)
 					if (NULL == ysXVis)
 					{
 						ysXVis = glXChooseVisual(ysXDsp, DefaultScreen(ysXDsp), ysGlxCfgDoubleMsaa);
-						tryAlternativeSingleBuffer = 1;
+						tryAlternativeSingleBuffer = (NULL != ysXVis ? 1 : 0);
 					}
 				}
-				else
+				if (NULL == ysXVis)  // no multisample visual: as without MSAA
 				{
 					ysXVis = glXChooseVisual(ysXDsp, DefaultScreen(ysXDsp), ysGlxCfgSingle);
 					if (NULL == ysXVis)
